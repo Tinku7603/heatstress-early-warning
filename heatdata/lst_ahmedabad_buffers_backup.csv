@@ -1,0 +1,24 @@
+# Land surface temperature per ward, from Earth Engine.
+# Offsets are relative to the city mean (44.83 degC) of the 'landsat' source.
+# MODIS: 1448 scenes, 1000 m buffers around centroids, scale 1000 m
+# Landsat: 290103 scenes, 1000 m buffers around centroids, scale 30 m
+# Regenerate with: python fetch_lst.py --source both
+name,lst_modis_c,lst_landsat_c,lst_offset_c
+Bapunagar,46.550,45.745,0.912
+Behrampura,nan,44.645,-0.189
+Bodakdev,39.380,43.635,-1.198
+Chandkheda,42.669,44.806,-0.028
+Danilimda,40.628,46.563,1.729
+Jamalpur,nan,44.177,-0.657
+Khadia,nan,45.486,0.653
+Maninagar,41.730,44.145,-0.689
+Naranpura,nan,43.940,-0.893
+Naroda,44.281,44.515,-0.318
+Navrangpura,nan,42.802,-2.031
+Odhav,45.263,46.821,1.988
+Paldi,nan,42.713,-2.121
+Sabarmati,42.351,44.970,0.137
+Sarkhej,43.988,45.838,1.004
+Thaltej,40.902,43.901,-0.932
+Vatva,46.459,47.557,2.723
+Vejalpur,44.764,44.746,-0.088

@@ -1,0 +1,26 @@
+# PLACEHOLDER DATA. Coordinates are approximate locality centres typed by hand,
+# not surveyed ward centroids. sky_view_factor / land_use / lst_offset_c are
+# educated guesses, NOT measurements. Replace all of it from the AMC ward
+# shapefile + Open Buildings + MODIS LST before claiming ward-level resolution.
+# Population / elderly / outdoor-worker columns are left at 0 on purpose:
+# zeros make vulnerability_score() return a flat 0.5 everywhere, which is
+# honest. Do not invent numbers to fill them -- use Census 2011 ward tables.
+name,zone,latitude,longitude,land_use,sky_view_factor,beam_shade_fraction,lst_offset_c,population,elderly_fraction,outdoor_worker_fraction,is_placeholder
+Maninagar,South,22.9960,72.6020,dense_urban,0.45,0.10,1.2,0,0,0,1
+Khadia,Central,23.0270,72.5900,dense_urban,0.35,0.05,1.8,0,0,0,1
+Jamalpur,Central,23.0130,72.5810,dense_urban,0.38,0.05,1.6,0,0,0,1
+Danilimda,South,22.9930,72.5820,dense_urban,0.40,0.05,1.9,0,0,0,1
+Behrampura,South,22.9990,72.5900,dense_urban,0.42,0.05,1.7,0,0,0,1
+Vatva,East,22.9600,72.6300,urban,0.60,0.05,2.1,0,0,0,1
+Odhav,East,23.0250,72.6660,urban,0.62,0.05,2.0,0,0,0,1
+Bapunagar,East,23.0450,72.6300,dense_urban,0.45,0.08,1.5,0,0,0,1
+Naroda,North,23.0700,72.6600,urban,0.62,0.08,1.6,0,0,0,1
+Sabarmati,North,23.0800,72.5800,urban,0.65,0.15,0.4,0,0,0,1
+Naranpura,North West,23.0600,72.5600,urban,0.62,0.20,0.2,0,0,0,1
+Navrangpura,West,23.0400,72.5600,urban,0.60,0.25,0.0,0,0,0,1
+Paldi,West,23.0100,72.5680,urban,0.60,0.25,-0.2,0,0,0,1
+Bodakdev,West,23.0400,72.5100,suburban,0.72,0.25,-0.8,0,0,0,1
+Thaltej,West,23.0500,72.5100,suburban,0.75,0.22,-0.9,0,0,0,1
+Vejalpur,South West,22.9950,72.5300,urban,0.62,0.15,0.6,0,0,0,1
+Sarkhej,South West,22.9800,72.5000,suburban,0.78,0.10,0.9,0,0,0,1
+Chandkheda,North,23.1100,72.5900,suburban,0.72,0.15,0.3,0,0,0,1

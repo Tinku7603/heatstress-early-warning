@@ -1,0 +1,37 @@
+# Ward table for Ahmedabad. MIXED provenance -- read the columns carefully.
+#
+# REAL (measured):
+#   latitude / longitude  polygon centroids from the AMC 48-ward boundary layer
+#   area_sqkm             polygon area, EPSG:32643
+#   amc_ward_no           official AMC ward number
+#   lst_*                 Earth Engine, pre-monsoon composite (see lst_ahmedabad.csv)
+#
+# STILL PLACEHOLDER (educated guesses, NOT measurements):
+#   land_use / sky_view_factor / beam_shade_fraction
+#   -> replace with NDBI / NDVI zonal means from the same Earth Engine pull
+#
+# STILL ZERO on purpose:
+#   population / elderly_fraction / outdoor_worker_fraction
+#   -> zeros make vulnerability_score() return a flat 0.5, which is honest.
+#      Do not invent numbers. Census 2011 ward tables are in the DCHB PDF.
+#
+# is_placeholder stays 1 until urban-form columns are measured.
+name,amc_ward_no,zone,latitude,longitude,area_sqkm,land_use,sky_view_factor,beam_shade_fraction,lst_offset_c,lst_modis_c,lst_landsat_c,population,elderly_fraction,outdoor_worker_fraction,is_placeholder
+Maninagar,37,South,22.999665,72.602073,4.548,dense_urban,0.45,0.10,-0.689,41.730,44.145,0,0,0,1
+Khadia,28,Central,23.021723,72.594371,3.269,dense_urban,0.35,0.05,0.653,nan,45.486,0,0,0,1
+Jamalpur,29,Central,23.021483,72.580612,2.815,dense_urban,0.38,0.05,-0.657,nan,44.177,0,0,0,1
+Danilimda,36,South,22.997112,72.587918,3.547,dense_urban,0.40,0.05,1.729,40.628,46.563,0,0,0,1
+Behrampura,35,South,22.987741,72.569622,10.230,dense_urban,0.42,0.05,-0.189,nan,44.645,0,0,0,1
+Vatva,47,East,22.949748,72.617807,11.306,urban,0.60,0.05,2.723,46.459,47.557,0,0,0,1
+Odhav,40,East,23.023265,72.661180,5.468,urban,0.62,0.05,1.988,45.263,46.821,0,0,0,1
+Bapunagar,26,East,23.032489,72.630883,2.682,dense_urban,0.45,0.08,0.912,46.550,45.745,0,0,0,1
+Naroda,12,North,23.080260,72.671309,13.856,urban,0.62,0.08,-0.318,44.281,44.515,0,0,0,1
+Sabarmati,4,North,23.092121,72.596091,9.793,urban,0.65,0.15,0.137,42.351,44.970,0,0,0,1
+Naranpura,9,North West,23.057469,72.552035,4.913,urban,0.62,0.20,-0.893,nan,43.940,0,0,0,1
+Navrangpura,18,West,23.030438,72.552666,12.002,urban,0.60,0.25,-2.031,nan,42.802,0,0,0,1
+Paldi,30,West,23.011372,72.562618,5.594,urban,0.60,0.25,-2.121,nan,42.713,0,0,0,1
+Bodakdev,19,West,23.035488,72.506404,12.954,suburban,0.72,0.25,-1.198,39.380,43.635,0,0,0,1
+Thaltej,8,West,23.062385,72.491039,28.026,suburban,0.75,0.22,-0.932,40.902,43.901,0,0,0,1
+Vejalpur,32,South West,23.005393,72.524758,2.901,urban,0.62,0.15,-0.088,44.764,44.746,0,0,0,1
+Sarkhej,33,South West,22.988791,72.492005,23.640,suburban,0.78,0.10,1.004,43.988,45.838,0,0,0,1
+Chandkheda,3,North,23.115428,72.589791,11.918,suburban,0.72,0.15,-0.028,42.669,44.806,0,0,0,1
