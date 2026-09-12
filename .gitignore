@@ -1,5 +1,42 @@
-﻿__pycache__/
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+
+# --- Virtual environments ---
 .venv/
+venv/
+env/
+ENV/
+
+# --- Test / cache artifacts ---
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# --- Project-specific runtime caches ---
 .weather_cache/
-*.pyc
+
+# --- OS / editor junk ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# --- Secrets / credentials (never commit these) ---
+.env
+*.env.local
+credentials.json
+service-account*.json
+*.key
+*.pem
+
+# --- Large / generated outputs you likely don't want tracked ---
+# (uncomment any of these if you don't want them versioned)
+# *.pptx
+# *.csv

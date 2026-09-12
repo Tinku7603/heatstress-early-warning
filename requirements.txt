@@ -1,0 +1,17 @@
+# Core numerics / testing
+numpy
+pytest
+
+# Heat-stress index cross-validation
+pythermalcomfort
+thermofeel
+
+# Dashboard (Module 4)
+fastapi
+uvicorn
+
+# Weather / satellite data fetching (Module 2)
+requests
+earthengine-api
+geopandas
+shapely
