@@ -90,24 +90,30 @@ def get_provenance(include_audit: bool = False):
     return service.build_provenance(service.get_forecast(), include_audit)
 
 
+@app.get("/api/dispatch/status")
+def dispatch_status():
+    """Whether live (non-dry-run) dispatch is currently configured and ready."""
+    return service.live_dispatch_status()
+
+
 @app.post("/api/dispatch")
 def dispatch(min_htsi: Optional[float] = None, dry_run: bool = True,
              channel: str = "sms"):
-    """Render the alert messages. Sends nothing.
+    """Render the alert messages (default). With dry_run=False and the
+    LIVE_DISPATCH_ENABLED opt-in configured (see dashboard/service.py), sends
+    real SMS via Twilio to a single pre-configured demo number.
 
-    Live dispatch is deliberately not implemented. Wiring a real SMS or
-    WhatsApp gateway to thresholds that have never been validated against local
-    health outcomes could cause real harm in either direction: alarm fatigue
-    from over-warning, or missed alerts from under-warning. Build the gateway
-    after the thresholds are calibrated, and keep a human approval step in
-    front of it.
+    This system's thresholds have not been validated against Ahmedabad health
+    outcomes, so automated PUBLIC alerting -- to real citizens or real zone
+    officers -- is still not appropriate. Live mode here is scoped to one
+    demo phone number on purpose, for showing a judge a real message arriving;
+    it is not a production alert gateway.
     """
-    if not dry_run:
-        raise HTTPException(
-            501,
-            "Live dispatch is not implemented. This system's thresholds have "
-            "not been validated against Ahmedabad health outcomes, so "
-            "automated public alerting is not appropriate yet. Keep a human "
-            "approver in the loop.")
-    return service.build_dispatch_preview(service.get_forecast(), min_htsi,
-                                          channel)
+    if dry_run:
+        return service.build_dispatch_preview(service.get_forecast(),
+                                              min_htsi, channel)
+    try:
+        return service.send_live_dispatch(service.get_forecast(),
+                                          min_htsi, channel)
+    except RuntimeError as exc:
+        raise HTTPException(501, str(exc))

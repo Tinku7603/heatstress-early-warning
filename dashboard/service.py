@@ -20,6 +20,17 @@ import time
 import os
 import numpy as np
 
+try:
+    from dotenv import load_dotenv
+    from pathlib import Path
+    # Anchor to this file's location, not the current working directory --
+    # this way it finds .env whether uvicorn is launched from the project
+    # root, from dashboard/, or from anywhere else.
+    _env_path = Path(__file__).resolve().parent.parent / ".env"
+    load_dotenv(dotenv_path=_env_path)
+except ImportError:
+    pass  # python-dotenv not installed; env vars must be set another way
+
 from heatdata import (
     amc_alert_level,
     compare_with_amc_thresholds,
@@ -271,3 +282,113 @@ def build_dispatch_preview(result, min_htsi=None, channel="sms"):
             ),
         })
     return {"dry_run": True, "count": len(messages), "messages": messages}
+
+
+# ---------------------------------------------------------------------------
+# Live SMS dispatch -- opt-in, demo-day only
+# ---------------------------------------------------------------------------
+#
+# This sends a REAL text message via Twilio. It exists so the team can show a
+# judge an actual phone buzzing on demo day, not to run an unattended public
+# alert service -- this system's thresholds have not been validated against
+# Ahmedabad health outcomes (see heatdata/validation.py's mortality module),
+# so nothing here should be wired to fire on its own in production.
+#
+# Everything below is OFF unless every one of these is explicitly set:
+#   LIVE_DISPATCH_ENABLED=1            -- the feature flag
+#   TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER
+#   DEMO_ALERT_PHONE                   -- the ONE number everything goes to
+#
+# There is deliberately no per-ward "zone officer" phone book here. Real
+# government contact numbers should not be invented, and routing real alerts
+# to real officials is a policy decision for AMC to make, not a hackathon
+# demo default.
+MAX_LIVE_MESSAGES = 3  # hard safety cap per call, regardless of alert count
+
+
+def live_dispatch_status():
+    """What would happen if dry_run=False were requested right now."""
+    missing = [name for name in (
+        "TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN",
+        "TWILIO_FROM_NUMBER", "DEMO_ALERT_PHONE",
+    ) if not os.environ.get(name)]
+    enabled = os.environ.get("LIVE_DISPATCH_ENABLED") == "1"
+    try:
+        import twilio  # noqa: F401
+        has_twilio = True
+    except ImportError:
+        has_twilio = False
+    return {
+        "enabled_flag": enabled,
+        "twilio_installed": has_twilio,
+        "missing_env": missing,
+        "ready": enabled and has_twilio and not missing,
+    }
+
+
+def send_live_dispatch(result, min_htsi=None, channel="sms"):
+    """Actually send SMS via Twilio, to the single configured demo number.
+
+    Raises RuntimeError with a clear reason if any precondition is not met --
+    callers (the API layer) turn that into an HTTP error rather than silently
+    doing nothing.
+    """
+    status = live_dispatch_status()
+    if not status["enabled_flag"]:
+        raise RuntimeError(
+            "LIVE_DISPATCH_ENABLED is not set to '1'. Live dispatch is "
+            "opt-in on purpose -- see the comment above send_live_dispatch.")
+    if not status["twilio_installed"]:
+        raise RuntimeError("twilio is not installed. pip install twilio")
+    if status["missing_env"]:
+        raise RuntimeError(
+            "Missing required env vars: " + ", ".join(status["missing_env"]))
+
+    from twilio.rest import Client
+    import json as _json
+
+    preview = build_dispatch_preview(result, min_htsi=min_htsi, channel=channel)
+    to_number = os.environ["DEMO_ALERT_PHONE"]
+    from_number = os.environ["TWILIO_FROM_NUMBER"]
+    content_sid = os.environ.get("TWILIO_CONTENT_SID")  # see .env.example
+    client = Client(os.environ["TWILIO_ACCOUNT_SID"],
+                    os.environ["TWILIO_AUTH_TOKEN"])
+
+    if channel == "whatsapp":
+        # Twilio's WhatsApp Sandbox is free on a trial account and does NOT
+        # have the "predefined SMS templates only" restriction that SMS
+        # trial numbers do -- freeform text works once the demo phone has
+        # joined the sandbox (send "join <code>" to it once from WhatsApp).
+        # This also matches the problem statement's own "SMS/WhatsApp
+        # alerts" requirement -- WhatsApp is not a workaround, it's an
+        # equally valid channel.
+        to_number = f"whatsapp:{to_number}"
+        from_number = f"whatsapp:{from_number}"
+        content_sid = None  # not needed/used for WhatsApp sandbox freeform
+
+    sent = []
+    capped = preview["messages"][:MAX_LIVE_MESSAGES]
+    for m in capped:
+        if content_sid:
+            # Brand-new Twilio trial SMS accounts reject free-text bodies
+            # ("Trial accounts can only use predefined SMS templates") and
+            # require a pre-approved Content Template instead. See
+            # .env.example for how to create one and get its SID.
+            msg = client.messages.create(
+                content_sid=content_sid,
+                content_variables=_json.dumps({"1": m["text"]}),
+                from_=from_number, to=to_number)
+        else:
+            msg = client.messages.create(body=m["text"], from_=from_number,
+                                         to=to_number)
+        sent.append({"ward_text": m["text"][:40] + "...", "sid": msg.sid,
+                     "status": msg.status})
+
+    return {
+        "dry_run": False,
+        "requested": preview["count"],
+        "sent": len(sent),
+        "capped_at": MAX_LIVE_MESSAGES,
+        "to": to_number,
+        "messages": sent,
+    }
