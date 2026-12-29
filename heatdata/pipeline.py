@@ -329,10 +329,26 @@ def daily_summary(result, include_partial=False, min_hours=20):
             continue
         rows = []
         for i, w in enumerate(result["wards"]):
-            peak = int(np.argmax(result["htsi"][i, mask]))
+            vals = np.asarray(result["htsi"][i, mask], dtype=float)
+            peak = int(np.nanargmax(vals)) if np.isfinite(vals).any() else 0
             hours = result["hour_local"][mask]
-            score = float(result["htsi"][i, mask][peak])
-            label, _, adv = htsi_category(score)
+            raw_score = result["htsi"][i, mask][peak]
+            try:
+                score = float(raw_score)
+            except (TypeError, ValueError):
+                score = float("nan")
+            # A missing peak is not a Safe band. htsi_category only maps
+            # finite scores; NaN used to fall through its last tuple and crash
+            # the unpack. The index formula itself is unchanged.
+            if np.isfinite(score):
+                label, _, adv = htsi_category(score)
+            else:
+                label, adv = "data nahi hai", ""
+            raw_tmax = result["daily_max_t"][i, d]
+            try:
+                tmax = float(raw_tmax)
+            except (TypeError, ValueError):
+                tmax = float("nan")
             rows.append({
                 "ward": w.name,
                 "zone": w.zone,
@@ -341,7 +357,7 @@ def daily_summary(result, include_partial=False, min_hours=20):
                 "peak_wbgt": float(np.max(result["wbgt"][i, mask])),
                 "peak_utci": float(np.nanmax(result["utci"][i, mask]))
                 if np.any(np.isfinite(result["utci"][i, mask])) else float("nan"),
-                "t_max": float(result["daily_max_t"][i, d]),
+                "t_max": tmax,
                 "t_min_night": float(np.min(result["t_min_night"][i, mask])),
                 "band": label,
                 "advisory": adv,

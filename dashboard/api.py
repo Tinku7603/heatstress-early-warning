@@ -18,6 +18,7 @@ Endpoints
     GET  /api/wards             ward metadata + measured LST offsets
     GET  /api/ward/{name}       one ward's hourly series
     GET  /api/alerts            wards at or above a band
+    GET  /api/official-warnings AMC temperature warning when the model is calm
     GET  /api/gap               where HTSI disagrees with AMC's dry-bulb rule
     GET  /api/provenance        sources, caveats, what is NOT implemented
     POST /api/dispatch          render the SMS/WhatsApp messages (dry run only)
@@ -78,6 +79,16 @@ def get_alerts(
 ):
     return service.build_alerts(service.get_forecast(), min_htsi=min_htsi,
                                 min_band=min_band)
+
+
+@app.get("/api/official-warnings")
+def get_official_warnings():
+    """AMC's existing temperature warning, separate from the HTSI alert.
+
+    Fires only when peak HTSI is below the model threshold and
+    ``amc_alert_level`` is not "None". This route does not send SMS.
+    """
+    return service.build_official_warnings(service.get_forecast())
 
 
 @app.get("/api/gap")

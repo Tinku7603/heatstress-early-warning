@@ -44,6 +44,16 @@ from heatdata.pipeline import LST_TO_AIR_DAY, LST_TO_AIR_NIGHT
 BAND_ORDER = ["Safe", "Caution", "Warning", "Danger", "Extreme"]
 TTL_SECONDS = 1800.0
 
+#: Shown apart from the model's heat-stress alert (HTSI >= ALERT_THRESHOLD).
+OFFICIAL_TEMPERATURE_WARNING_LABEL = "Official temperature warning"
+OFFICIAL_TEMPERATURE_WARNING_MESSAGE = (
+    "Humare model ne heat stress alert nahi diya hai, lekin "
+    "temperature AMC ki warning limit par hai. Savdhani rakhein, "
+    "paani peete rahein aur dhoop se bachein."
+)
+#: Missing HTSI or t_max must not be rendered as a quiet "safe" ward.
+DATA_MISSING_LABEL = "data nahi hai"
+
 _CACHE = {"result": None, "fetched_at": 0.0, "audit": None}
 
 #: HEATSTRESS_OFFLINE=1 forces the synthetic provider -- venue-wifi insurance.
@@ -81,12 +91,65 @@ def build_wards(result):
     } for w in result["wards"]]}
 
 
+def _is_missing_number(value):
+    """True for None, NaN, inf, and values that are not numbers."""
+    if value is None:
+        return True
+    try:
+        return not np.isfinite(float(value))
+    except (TypeError, ValueError):
+        return True
+
+
+def official_temperature_status(peak_htsi, t_max):
+    """Classify one ward-day. This is not the model heat-stress alert.
+
+    An official warning fires only when the peak is below ``ALERT_THRESHOLD``
+    and ``amc_alert_level`` would already warn. A missing peak or ``t_max``
+    is reported as "data nahi hai" and is never treated as safe.
+    """
+    htsi_missing = _is_missing_number(peak_htsi)
+    tmax_missing = _is_missing_number(t_max)
+    if htsi_missing or tmax_missing:
+        return {
+            "state": "missing",
+            "label": DATA_MISSING_LABEL,
+            "official_temperature_warning": False,
+            "message": None,
+            "amc_alert": None,
+            "peak_htsi": None if htsi_missing else round(float(peak_htsi), 1),
+            "t_max": None if tmax_missing else round(float(t_max), 1),
+        }
+    amc = amc_alert_level(t_max)
+    official = float(peak_htsi) < ALERT_THRESHOLD and amc != "None"
+    return {
+        "state": "official" if official else "none",
+        "label": OFFICIAL_TEMPERATURE_WARNING_LABEL if official else None,
+        "official_temperature_warning": official,
+        "message": OFFICIAL_TEMPERATURE_WARNING_MESSAGE if official else None,
+        "amc_alert": amc,
+        "peak_htsi": round(float(peak_htsi), 1),
+        "t_max": round(float(t_max), 1),
+    }
+
+
+def _annotate_official(ward):
+    status = official_temperature_status(ward.get("peak_htsi"), ward.get("t_max"))
+    ward["official_temperature_warning"] = status["official_temperature_warning"]
+    ward["data_status"] = DATA_MISSING_LABEL if status["state"] == "missing" else None
+    return status
+
+
 def build_forecast(result):
+    days = daily_summary(result)
+    for day in days:
+        for ward in day["wards"]:
+            _annotate_official(ward)
     return {
         "city": result["city"].name,
         "source": result["source"],
         "generated_at": _CACHE["fetched_at"],
-        "days": daily_summary(result),
+        "days": days,
         "bands": BAND_ORDER,
     }
 
@@ -168,6 +231,42 @@ def build_alerts(result, min_htsi=None, min_band=None):
     }
 
 
+def build_official_warnings(result):
+    """Wards where AMC's temperature rule warns and the model does not.
+
+    Kept out of ``build_alerts`` so the heat-stress list, the alert threshold,
+    and the live SMS path stay unchanged. Missing HTSI or ``t_max`` is listed
+    under ``missing`` with the label "data nahi hai".
+    """
+    warnings = []
+    missing = []
+    for day in daily_summary(result):
+        for ward in day["wards"]:
+            status = _annotate_official(ward)
+            row = {
+                "date": day["date"],
+                "ward": ward["ward"],
+                "zone": ward["zone"],
+                "peak_htsi": status["peak_htsi"],
+                "t_max": status["t_max"],
+                "amc_alert": status["amc_alert"],
+                "label": status["label"],
+            }
+            if status["state"] == "official":
+                row["message"] = status["message"]
+                warnings.append(row)
+            elif status["state"] == "missing":
+                missing.append(row)
+    return {
+        "label": OFFICIAL_TEMPERATURE_WARNING_LABEL,
+        "message": OFFICIAL_TEMPERATURE_WARNING_MESSAGE,
+        "count": len(warnings),
+        "warnings": warnings,
+        "missing_label": DATA_MISSING_LABEL,
+        "missing": missing,
+    }
+
+
 def build_gap(result):
     rows = compare_with_amc_thresholds(result)
     missed = [x for x in rows if x["disagreement"].startswith("HTSI")]
@@ -227,20 +326,21 @@ def build_provenance(result, include_audit=False):
         "alerting": {
             "htsi_alert_threshold": ALERT_THRESHOLD,
             "chosen_by": "Replay of four Ahmedabad pre-monsoon seasons "
-                         "(123 days) against the city's existing 41 degC rule.",
+            "(492 days) against the city's existing 41 degC rule.",
             "calibration_table": [
-                {"threshold": 60, "lead_days": 7.0, "late_episodes": 0,
-                 "days_flagged_pct": 33.3, "real_heat_missed": 0},
-                {"threshold": 70, "lead_days": 4.5, "late_episodes": 3,
-                 "days_flagged_pct": 21.1, "real_heat_missed": 6},
-                {"threshold": 80, "lead_days": 1.0, "late_episodes": 7,
-                 "days_flagged_pct": 6.5, "real_heat_missed": 30},
+                {"threshold": 60, "lead_days": 6.8, "late_episodes": 0,
+                 "days_flagged_pct": 42.1, "real_heat_missed": 0},
+                {"threshold": 65, "lead_days": 4.4, "late_episodes": 3,
+                 "days_flagged_pct": 29.7, "real_heat_missed": 4},
+                {"threshold": 70, "lead_days": 4.4, "late_episodes": 9,
+                 "days_flagged_pct": 19.1, "real_heat_missed": 16},
+                {"threshold": 80, "lead_days": 0.8, "late_episodes": 21,
+                 "days_flagged_pct": 3.7, "real_heat_missed": 76},
             ],
             "note": "Choosing this threshold is a policy trade-off between "
-                    "missed danger and alarm fatigue, not a technical default. "
-                    "At 60 the index is effectively always on; at 80 it misses "
-                    "30 days the existing rule catches. 70 gives 4.5 days of "
-                    "lead time, inside the 3-5 day window requested.",
+                    "missed danger and alarm fatigue. At 70 the index misses "
+                    "16 days the AMC rule flags; those are shown separately "
+                    "as official temperature warnings.",
         },
         "indices": {
             "wbgt": "ISO 7243, solved from the wick and globe energy balances. "

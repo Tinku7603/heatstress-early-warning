@@ -42,6 +42,7 @@ def test_every_endpoint_payload_is_json_serialisable():
         "wards": service.build_wards(r),
         "forecast": service.build_forecast(r),
         "alerts": service.build_alerts(r),
+        "official": service.build_official_warnings(r),
         "gap": service.build_gap(r),
         "provenance": service.build_provenance(r),
         "dispatch": service.build_dispatch_preview(r),
@@ -171,6 +172,111 @@ def test_forecast_labels_synthetic_data():
     """A synthetic run must never be mistakable for a real forecast."""
     f = service.build_forecast(_result())
     assert "NOT REAL DATA" in f["source"]
+
+
+class _Ward:
+    def __init__(self, name, zone="West"):
+        self.name = name
+        self.zone = zone
+
+
+class _City:
+    name = "TestCity"
+
+
+def _mini_result(peak_htsi, t_max, name="TestWard"):
+    """One complete local day, so daily_summary keeps the row."""
+    n = 24
+    htsi = np.full((1, n), np.nan if peak_htsi is None else float(peak_htsi))
+    tmax = np.nan if t_max is None else float(t_max)
+    return {
+        "city": _City(),
+        "source": "test fixture",
+        "wards": [_Ward(name)],
+        "hour_local": np.arange(n, dtype=float),
+        "day_index": np.zeros(n, dtype=int),
+        "days": np.array(["2026-05-01"], dtype="datetime64[D]"),
+        "htsi": htsi,
+        "wbgt": np.full((1, n), 30.0),
+        "utci": np.full((1, n), 35.0),
+        "t_min_night": np.full((1, n), 28.0),
+        "work_fraction": np.full((1, n), 0.5),
+        "daily_max_t": np.array([[tmax]]),
+    }
+
+
+def test_official_warning_when_model_is_calm_and_amc_warns():
+    """HTSI under 70, AMC temperature rule already warning."""
+    result = _mini_result(65.0, 42.0)
+    out = service.build_official_warnings(result)
+    assert out["count"] == 1
+    row = out["warnings"][0]
+    assert row["label"] == "Official temperature warning"
+    assert row["message"] == service.OFFICIAL_TEMPERATURE_WARNING_MESSAGE
+    alerts = service.build_alerts(result)["alerts"]
+    assert alerts == []
+    assert "HEAT ALERT" not in row["message"]
+    day = service.build_forecast(result)["days"][0]["wards"][0]
+    assert day["official_temperature_warning"] is True
+    assert day["data_status"] is None
+
+
+def test_model_alert_is_not_an_official_temperature_warning():
+    """HTSI at or above 70 stays on the model alert list only."""
+    result = _mini_result(75.0, 42.0)
+    out = service.build_official_warnings(result)
+    assert out["count"] == 0
+    assert out["warnings"] == []
+    alerts = service.build_alerts(result)["alerts"]
+    assert len(alerts) == 1
+    assert alerts[0]["peak_htsi"] >= 70.0
+    assert alerts[0]["ward"] == "TestWard"
+    day = service.build_forecast(result)["days"][0]["wards"][0]
+    assert day["official_temperature_warning"] is False
+    assert day["data_status"] is None
+
+
+def test_no_warning_when_both_rules_are_calm():
+    """HTSI under 70 and AMC still 'None'."""
+    result = _mini_result(65.0, 38.0)
+    out = service.build_official_warnings(result)
+    assert out["count"] == 0
+    assert out["missing"] == []
+    assert service.build_alerts(result)["alerts"] == []
+    status = service.official_temperature_status(65.0, 38.0)
+    assert status["state"] == "none"
+    assert status["label"] != "Safe"
+    assert status["official_temperature_warning"] is False
+
+
+def test_missing_htsi_or_tmax_is_not_called_safe():
+    """None or NaN must not crash, and must not look like a safe ward."""
+    cases = (
+        (None, 42.0),
+        (float("nan"), 42.0),
+        (65.0, None),
+        (65.0, float("nan")),
+        (None, None),
+    )
+    for peak, tmax in cases:
+        status = service.official_temperature_status(peak, tmax)
+        assert status["state"] == "missing"
+        assert status["label"] == "data nahi hai"
+        assert status["label"] != "Safe"
+        assert status["official_temperature_warning"] is False
+        assert status["message"] is None
+
+    result = _mini_result(None, None)
+    out = service.build_official_warnings(result)
+    assert out["count"] == 0
+    assert len(out["missing"]) == 1
+    assert out["missing"][0]["label"] == "data nahi hai"
+    assert out["missing"][0]["peak_htsi"] is None
+    assert out["missing"][0]["t_max"] is None
+    day = service.build_forecast(result)["days"][0]["wards"][0]
+    assert day["data_status"] == "data nahi hai"
+    assert day["official_temperature_warning"] is False
+    assert service.build_alerts(result)["alerts"] == []
 
 
 def test_days_are_sorted_worst_ward_first():

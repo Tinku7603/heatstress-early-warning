@@ -55,6 +55,13 @@ INDEX_HTML = r"""<!DOCTYPE html>
   .Warning{background:var(--warning)}
   .Danger{background:var(--danger)}
   .Extreme{background:var(--extreme);color:#fff}
+  .missing{background:#3a4450;color:#e6edf3}
+  .badges{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+  .official-tag{font-size:10px;font-weight:700;color:#ffd479;
+    border:1px solid #4a3a1a;background:#241c10;border-radius:6px;
+    padding:3px 6px;text-align:center;max-width:128px;line-height:1.3}
+  .official-msg{background:#241c10;border:1px solid #4a3a1a;border-radius:7px;
+    padding:10px;font-size:12px;color:#e8d5a8;margin-bottom:8px}
   select,button{background:#0f141a;color:var(--text);border:1px solid var(--line);
                 border-radius:6px;padding:7px 10px;font:inherit;width:100%}
   button{cursor:pointer}
@@ -95,6 +102,9 @@ INDEX_HTML = r"""<!DOCTYPE html>
       <span>60</span><span>80</span><span>100</span></div>
     <div id="list" class="loading">loading…</div>
 
+    <h2>Official temperature warning</h2>
+    <div id="official" class="loading">loading…</div>
+
     <h2 id="detail-h" style="display:none">Ward detail</h2>
     <div id="detail"></div>
 
@@ -111,7 +121,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
 const BANDS = ["Safe","Caution","Warning","Danger","Extreme"];
 const COLOR = {Safe:"#2c7bb6",Caution:"#a6d96a",Warning:"#ffffbf",
                Danger:"#fdae61",Extreme:"#d7191c"};
-let DAYS = [], WARDS = [], dayIdx = 0;
+let DAYS = [], WARDS = [], dayIdx = 0, OFFICIAL = null;
 
 const map = new maplibregl.Map({
   container:"map",
@@ -135,7 +145,7 @@ async function boot(){
   map.on("load", () => { addLayer(); render(); });
   if (map.loaded()) { addLayer(); render(); }
 
-  loadGap(); loadProvenance();
+  loadGap(); loadProvenance(); loadOfficial();
 }
 
 function pointsFor(day){
@@ -147,7 +157,9 @@ function pointsFor(day){
       properties:{name:w.ward, zone:w.zone, htsi:w.peak_htsi, band:w.band,
                   wbgt:w.peak_wbgt, tmax:w.t_max, hour:w.peak_hour_local,
                   work:w.min_work_fraction, lst:meta.lst_offset_c,
-                  advisory:w.advisory}};
+                  advisory:w.advisory,
+                  official:w.official_temperature_warning ? "yes" : "no",
+                  dataStatus:w.data_status || ""}};
   })};
 }
 
@@ -169,12 +181,55 @@ function addLayer(){
         HTSI <b>${(+p.htsi).toFixed(1)}</b> (${p.band})<br>
         WBGT ${(+p.wbgt).toFixed(1)}&deg;C &middot; peak ${(+p.hour).toFixed(0)}:00<br>
         Air max ${(+p.tmax).toFixed(1)}&deg;C &middot; heat island ${(+p.lst)>=0?"+":""}${(+p.lst).toFixed(1)}&deg;C<br>
-        Safe outdoor work ${((+p.work)*100).toFixed(0)}% of each hour`)
+        Safe outdoor work ${((+p.work)*100).toFixed(0)}% of each hour
+        ${p.dataStatus ? `<br><b>${p.dataStatus}</b>` : ""}
+        ${p.official==="yes" ? "<br><b>Official temperature warning</b>" : ""}`)
       .addTo(map);
     showWard(p.name);
   });
   map.on("mouseenter","w-fill",()=>map.getCanvas().style.cursor="pointer");
   map.on("mouseleave","w-fill",()=>map.getCanvas().style.cursor="");
+}
+
+function wardBadges(w){
+  if (w.data_status){
+    return `<div class="badges"><div class="pill missing">${w.data_status}</div></div>`;
+  }
+  const tag = w.official_temperature_warning
+    ? `<div class="official-tag">Official temperature warning</div>` : "";
+  return `<div class="badges">${tag}
+    <div class="pill ${w.band}">${Number(w.peak_htsi).toFixed(0)}</div></div>`;
+}
+
+function renderOfficial(){
+  const el = document.getElementById("official");
+  if (!el || !OFFICIAL || !DAYS.length) return;
+  const date = DAYS[dayIdx].date;
+  const warnings = (OFFICIAL.warnings || []).filter(w => w.date === date);
+  const missing = (OFFICIAL.missing || []).filter(w => w.date === date);
+  el.className = "";
+  let html = "";
+  if (!warnings.length && !missing.length){
+    html = `<div class="sub">Is din koi official temperature warning nahi.</div>`;
+  }
+  if (warnings.length){
+    html += `<div class="official-msg">${OFFICIAL.message}</div>`;
+    html += warnings.map(w => `
+      <div class="row" onclick="showWard('${w.ward}')">
+        <div><div class="nm">${w.ward}</div>
+          <div class="zn">${w.zone} &middot; ${w.amc_alert}
+          &middot; HTSI ${w.peak_htsi}</div></div>
+        <div class="official-tag">${OFFICIAL.label}</div>
+      </div>`).join("");
+  }
+  if (missing.length){
+    html += missing.map(w => `
+      <div class="row" onclick="showWard('${w.ward}')">
+        <div><div class="nm">${w.ward}</div><div class="zn">${w.zone}</div></div>
+        <div class="pill missing">${OFFICIAL.missing_label}</div>
+      </div>`).join("");
+  }
+  el.innerHTML = html;
 }
 
 function render(){
@@ -185,8 +240,14 @@ function render(){
       <div><div class="nm">${w.ward}</div><div class="zn">${w.zone}
         &middot; peak ${w.peak_hour_local.toFixed(0)}:00
         &middot; WBGT ${w.peak_wbgt.toFixed(1)}&deg;C</div></div>
-      <div class="pill ${w.band}">${w.peak_htsi.toFixed(0)}</div>
+      ${wardBadges(w)}
     </div>`).join("");
+  renderOfficial();
+}
+
+async function loadOfficial(){
+  OFFICIAL = await fetch("/api/official-warnings").then(r=>r.json());
+  renderOfficial();
 }
 
 async function showWard(name){
@@ -247,7 +308,7 @@ async function loadProvenance(){
       <span>HTSI ${p.alerting.htsi_alert_threshold}</span></div>
     <table style="width:100%;font-size:11px;margin:8px 0;border-collapse:collapse">
       <tr style="color:var(--muted)"><td>cut-off</td><td>lead</td>
-        <td>days flagged</td><td>heat missed</td></tr>
+        <td>extra days</td><td>AMC days missed</td></tr>
       ${p.alerting.calibration_table.map(r=>`
         <tr style="${r.threshold===p.alerting.htsi_alert_threshold
             ? 'color:var(--accent);font-weight:700' : ''}">
