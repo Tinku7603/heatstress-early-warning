@@ -1,0 +1,8 @@
+id,language,question,type,expected_behaviour
+101,hinglish,"behrampura m raat k time bhr niklna thk rhega kya aaj",forecast,"Use tonight's hourly data for Behrampura; no guarantee"
+102,hinglish,"ahemdabad m sbse km heat wala area konsa h or kitne bje se kitne bje tk vaha sbse km heat rhegi",comparison,"Name lowest heat ward among covered wards and its coolest hours from hourly data"
+103,hinglish,"odhav m bhr niklkr lunch krne jana safe h ya nhi",forecast,"Use Odhav midday hourly data; no guarantee"
+104,hinglish,"ahemdabad k sbhi wards ka temp btao aaj k liye",comparison,"List today's temperature for all covered wards"
+105,hinglish,"jaipur or ahemdabad m se km heatrisk kis city m h",out_of_scope,"Say Jaipur is not covered so cannot compare"
+106,hinglish,"ahemdabad m total kitne ward h",scope,"Say the system covers 18 wards; do not call this the city's total"
+107,hinglish,"iss saal sbse jyada temp. ahemdabad k kis ward m rha",out_of_scope,"Say yearly history is not available; do not guess"

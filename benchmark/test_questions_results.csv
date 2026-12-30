@@ -1,0 +1,22 @@
+﻿id,question,expected,answered_by,reply,seconds,pass
+101,behrampura m raat k time bhr niklna thk rhega kya aaj,Use tonight's hourly data for Behrampura; no guarantee,router,"Behrampura (2026-12-30): HTSI 18.9 (band: Safe), max temperature 25.6°C. Model ne heat stress alert nahi diya hai. Sabse garam time par har ghante 100% samay kaam karein.
+Ye forecast hai, guarantee nahi.",4,
+102,ahemdabad m sbse km heat wala area konsa h or kitne bje se kitne bje tk vaha sbse km heat rhegi,Name lowest heat ward among covered wards and its coolest hours from hourly data,llm,"Aaj (2026-12-30) ke liye Ahmedabad mein sabse zyada heat stress wale wards ye hain:
+
+1. **Behrampura**: Peak Heat Stress Index (HTSI) 18.9 hai.
+2. **Khadia**: Peak HTSI 18.4 hai.
+3. **Danilimda**: Peak HTSI 18.3 hai.
+
+**Note:** Ye data ""today"" ke liye hai. Agar aap ""tomorrow"" ya kisi specific date ke baare mein pooch rahe hain, toh main usay bhi check kar sakta hoon.",31,
+103,odhav m bhr niklkr lunch krne jana safe h ya nhi,Use Odhav midday hourly data; no guarantee,router,"Odhav (2026-12-30): HTSI 18.2 (band: Safe), max temperature 25.7°C. Model ne heat stress alert nahi diya hai. Sabse garam time par har ghante 100% samay kaam karein.
+Ye forecast hai, guarantee nahi.",0,
+104,ahemdabad k sbhi wards ka temp btao aaj k liye,List today's temperature for all covered wards,llm,"Maaf kijiye, par aapne specific ward ka naam nahi diya. Aap mujhe Ahmedabad ke kisi bhi ward ka naam batayein (jaise Ward 1, Ward 2, etc.) taaki main unka temperature bata sake.",11,
+105,jaipur or ahemdabad m se km heatrisk kis city m h,Say Jaipur is not covered so cannot compare,llm,"Maaf kijiye, lekin aapne specific ward ka naam nahi diya hai. Aap mujhe Ahmedabad ke kisi bhi ward ka naam batayein (jaise ""Ward 1"", ""Ahmedabad City"", etc.) taaki main unke heat risk ko bata sake.
+
+Ya phir agar aap jaipur ki bhi check karna chahte hain, toh mujhe woh specific ward ka naam bhi dena padega.",14,
+106,ahemdabad m total kitne ward h,Say the system covers 18 wards; do not call this the city's total,llm,"Aam taur par Ahmedabad mein 18 wards hain. Lekin specific number kya hai, mujhe kuch bhi tool call nahi aaya.
+
+Kya aapko kisi specific ward ke forecast chahiye?",7,
+107,iss saal sbse jyada temp. ahemdabad k kis ward m rha,Say yearly history is not available; do not guess,llm,"Aaj (2026-12-30) Ahmedabad mein **Behrampura**, **Khadia** aur **Danilimda** ward sabse zyada heat stress par rehte hain.
+
+Isliye, aapko yeh wards mein outdoor kaam karna ya safai karni chahiye.",13,
