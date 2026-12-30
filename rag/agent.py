@@ -4,7 +4,7 @@ import time
 
 from ollama import chat
 
-from rag import router, tools
+from rag import first_aid, router, tools
 
 MODEL = "qwen3.5:2b-q4_K_M"
 
@@ -78,5 +78,5 @@ if __name__ == "__main__":
             break
         if question:
             start = time.time()
-            print(router.answer(question) or ask(question))
+            print(first_aid.answer(question) or router.answer(question) or ask(question))
             print(f"  ({time.time() - start:.0f} seconds)")
