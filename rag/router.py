@@ -2,6 +2,7 @@
 import csv
 import difflib
 import re
+import unicodedata
 
 from rag import tools
 
@@ -16,8 +17,27 @@ SYMPTOMS = ("dizzy", "faint", "sweat", "chakkar", "behosh", "loo ", "ulti",
             "headache", "sar dard", "tabiyat")
 
 
-def find_wards(words):
+HINDI_WARDS = {
+    "मणिनगर": "maninagar", "वटवा": "vatva", "नरोडा": "naroda", "ओढव": "odhav",
+    "बापूनगर": "bapunagar", "खड़िया": "khadia", "खाडिया": "khadia",
+    "जमालपुर": "jamalpur", "दाणीलीमडा": "danilimda", "दानीलिमडा": "danilimda",
+    "बहरामपुरा": "behrampura", "साबरमती": "sabarmati", "नवरंगपुरा": "navrangpura",
+    "पालडी": "paldi", "पालड़ी": "paldi", "वेजलपुर": "vejalpur", "सरखेज": "sarkhej",
+    "थलतेज": "thaltej", "बोडकदेव": "bodakdev", "चांदखेड़ा": "chandkheda",
+    "चांदखेडा": "chandkheda", "नारणपुरा": "naranpura",
+}
+
+
+def _plain(text):
+    # The same Hindi letter can be typed with or without a separate dot (nukta).
+    return unicodedata.normalize("NFD", text).replace("\u093c", "")
+
+
+def find_wards(words, text=""):
     found = []
+    for hindi, name in HINDI_WARDS.items():
+        if _plain(hindi) in _plain(text) and name not in found:
+            found.append(name)
     for word in words:
         match = difflib.get_close_matches(
             word, [w.lower() for w in WARDS], n=1, cutoff=0.8)
@@ -27,11 +47,26 @@ def find_wards(words):
 
 
 def find_day(words, text):
-    if "parso" in words or "parson" in words or "day after" in text:
+    if "parso" in words or "parson" in words or "day after" in text or "परसों" in text:
         return "day_after"
-    if "kal" in words or "tomorrow" in words:
+    if "kal" in words or "tomorrow" in words or "कल" in text.split():
         return "tomorrow"
     return "today"
+
+
+def describe_hindi(data):
+    if "error" in data or data["peak_htsi"] is None:
+        return "इसका डेटा उपलब्ध नहीं है, इसे सुरक्षित न समझें।"
+    lines = [f"{data['ward']} ({data['date']}): HTSI {data['peak_htsi']}, "
+             f"अधिकतम तापमान {data['max_temperature_c']}°C।",
+             "मॉडल का हीट स्ट्रेस अलर्ट है।" if data["heat_stress_alert"]
+             else "मॉडल ने हीट स्ट्रेस अलर्ट नहीं दिया है।"]
+    work = data["lowest_work_percent_per_hour"]
+    if work is not None:
+        lines.append(f"सबसे गर्म समय पर हर घंटे {work:.0f}% समय काम करें।")
+    if data["amc_alert"] not in (None, "None"):
+        lines.append(f"AMC तापमान चेतावनी: {data['amc_alert']}।")
+    return " ".join(lines)
 
 
 def describe(data, hinglish):
@@ -71,12 +106,15 @@ def answer(question):
     """Return a reply for a ward question, or None to let the LLM handle it."""
     text = question.lower()
     words = re.findall(r"[a-z]+", text)
-    wards = find_wards(words)
+    wards = find_wards(words, text)
     if not 1 <= len(wards) <= 2 or any(s in text for s in SYMPTOMS):
         return None
     hinglish = len(HINGLISH & set(words)) >= 2
     day = find_day(words, text)
     results = [tools.get_ward_forecast(w, day) for w in wards]
+    if re.search(r"[\u0900-\u097f]", text):
+        return ("\n".join(describe_hindi(r) for r in results)
+                + "\nयह पूर्वानुमान है, गारंटी नहीं।")
     reply = "\n".join(describe(r, hinglish) for r in results)
 
     if len(results) == 2 and all(r.get("peak_htsi") is not None for r in results):

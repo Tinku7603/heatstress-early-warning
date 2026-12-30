@@ -4,7 +4,7 @@ import time
 
 from ollama import chat
 
-from rag import first_aid, router, tools
+from rag import first_aid, guard, hourly, router, tools
 
 MODEL = "qwen3.5:2b-q4_K_M"
 
@@ -56,19 +56,34 @@ def run_tool(name, arguments):
 def ask(question):
     messages = [{"role": "system", "content": SYSTEM},
                 {"role": "user", "content": question}]
+    used_data = False
     for _ in range(3):
         reply = chat(model=MODEL, messages=messages, tools=TOOLS,
                      think=False, options={"temperature": 0})
         messages.append(reply.message)
         if not reply.message.tool_calls:
-            return reply.message.content
+            # Without tool data the model may not give advice of its own.
+            return (reply.message.content if used_data
+                    else guard.reply("fallback", question))
         for call in reply.message.tool_calls:
             name, arguments = call.function.name, dict(call.function.arguments)
             print(f"  [tool] {name} {arguments}")
+            result = run_tool(name, arguments)
+            used_data = used_data or "error" not in result
             messages.append({"role": "tool", "tool_name": name,
-                             "content": json.dumps(run_tool(name, arguments),
-                                                   ensure_ascii=False)})
+                             "content": json.dumps(result, ensure_ascii=False)})
     return "Jawab nahi ban paaya. Dobara poochiye."
+
+
+def respond(question):
+    """Return (reply, who answered). Code gets the first chance, the LLM the last."""
+    for name, module in (("first_aid", first_aid), ("guard", guard),
+                         ("hourly", hourly), 
+                         ("router", router)):
+        text = module.answer(question)
+        if text is not None:
+            return text, name
+    return ask(question), "llm"
 
 
 if __name__ == "__main__":
@@ -78,5 +93,5 @@ if __name__ == "__main__":
             break
         if question:
             start = time.time()
-            print(first_aid.answer(question) or router.answer(question) or ask(question))
+            print(respond(question)[0])
             print(f"  ({time.time() - start:.0f} seconds)")
