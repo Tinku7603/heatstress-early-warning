@@ -1,117 +1,102 @@
-# SWAN-SF Solar Flare Prediction Pipeline
+# HeatSafe AI: a heat-safety assistant for Ahmedabad wards
 
-End-to-end pipeline: **preprocessing → sampling → TCN+Attention model → evaluation**,
-using the standard rotating-partition validation protocol for the SWAN-SF benchmark
-dataset (Space Weather Analytics for Solar Flares).
+A chat assistant built on top of a ward-level heat stress early-warning system. It answers questions in English, Hindi and Hinglish, takes forecast numbers from the project's own code, and runs on an 8 GB laptop with no GPU and no paid API.
 
-## Files
+This is a research prototype. It gives forecasts and general guidance, not medical advice. In an emergency in Ahmedabad, call 108.
 
-| File | Purpose |
-|---|---|
-| `config.py` | All paths and hyperparameters — edit this first |
-| `swan_sf_loader.py` | Loads the **actual** SWAN-SF raw file format into `(X, y, feature_names)` arrays, with caching |
-| `preprocessing.py` | Imputation, outlier capping, correlation-based feature selection, normalization |
-| `sampling.py` | SMOTE + RandomUnderSampler class balancing, class-weight computation |
-| `model.py` | TCN (dilated causal convolutions) + attention-pooling classifier, in PyTorch |
-| `evaluate.py` | TSS, HSS, precision/recall/F1/AUC, confusion matrix |
-| `main.py` | Orchestrates the full rotating-partition cross-validation run |
+## What it can answer
 
-## 1. Download SWAN-SF
+- Forecast for one of 18 covered wards, today or in the next few days
+- Morning, lunch, evening or night conditions
+- Comparisons, lowest and highest heat ward, city-wide temperature range
+- First aid and general heat precautions
+- Refusals for other cities, past records and far-off dates
 
-Get the dataset from Harvard Dataverse:
-**https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/EBCFKM**
+## How it works
 
-It ships as 5 partition directories (`partition1` .. `partition5`). Each partition
-directory contains **thousands of individual instance files** — this is the real,
-unpreprocessed format, as documented by GSU DMLab's official `mvtsdata_toolkit`:
+Each question goes through these steps in order. The first one that can answer it does.
 
-- Each instance is a **tab-delimited** text/CSV file. First column is a `Timestamp`;
-  the rest are the SHARP magnetic-field parameters (`TOTUSJH`, `TOTBSQ`, `TOTPOT`,
-  `USFLUX`, `MEANGAM`, ... up to ~51 parameters depending on release).
-- **Labels are not a column** — they're encoded in the **filename** using `tag[value]`
-  syntax, e.g.:
-  ```
-  lab[N]_id[377]_st[2011-05-01T00:00:00]_et[2011-05-01T12:00:00].csv
-  lab[M]_id[1201]_st[...]_et[...].csv
-  ```
-  `lab` = flare class (`X`, `M`, `C`, `B`, `N`), `id` = active-region identifier.
+| Step | File | Job |
+|---|---|---|
+| 1 | `first_aid.py` | Fixed replies for emergencies and safety questions |
+| 2 | `guard.py` | Refuses what the data cannot answer |
+| 3 | `hourly.py` | Time-of-day, all-ward and city-wide answers |
+| 4 | `intent.py` | Uses E5 embeddings to separate advice and no-data questions |
+| 5 | `router.py` | Ward forecast from templates |
+| 6 | `agent.py` | Local LLM (`qwen3.5:2b-q4_K_M` in Ollama) with forecast tools |
 
-`swan_sf_loader.py` parses this format directly — no manual conversion step needed.
+The design rule is that the model never calculates risk. If it has no tool data, its free-text reply is replaced with a fixed one.
 
-## 2. Point the pipeline at your download
+Document retrieval (`make_chunks.py`, `search.py`, `semantic_search.py`, `evaluate.py`) is built and measured but **not yet connected to the chat**. The advice replies are fixed text written from the documents.
 
-Unzip/extract SWAN-SF so you have a folder containing `partition1` .. `partition5`,
-then edit `config.py`:
+## Run it
 
-```python
-RAW_DATA_ROOT = "/mnt/user-data/uploads/SWAN-SF"   # <- change this
-PARTITION_DIRS = {
-    "p1": os.path.join(RAW_DATA_ROOT, "partition1"),
-    ...
-}
 ```
-
-If your extracted folder names or nesting differ, edit `PARTITION_DIRS` directly —
-`load_raw_partition()` searches each partition directory **recursively**, so instance
-files can be nested in subfolders without any changes needed.
-
-## 3. Install dependencies
-
-```bash
+python -m venv .venv
+.venv\Scripts\activate
 pip install -r requirements.txt
+pip install ollama sentence-transformers pypdf rank-bm25 fastapi uvicorn
+ollama pull qwen3.5:2b-q4_K_M
+python -m uvicorn rag.webchat:app
 ```
 
-## 4. Run
+Open http://127.0.0.1:8000.
 
-```bash
-python main.py
-```
+For the retrieval scripts, put these PDFs in `documents/` (not stored in Git), then run `python rag/make_chunks.py`:
 
-The first run will parse every raw instance file per partition (this is the slow part —
-tens of thousands of small files) and **cache the result** as a `.pkl` under
-`config.CACHE_DIR`. Subsequent runs load instantly from cache. Delete the relevant
-`.pkl` file (or pass `force_reload=True` to `load_all_raw_partitions`) to force
-re-parsing, e.g. after re-downloading data.
+- `ahmedabad_hap.pdf`: Ahmedabad Heat Action Plan, 2019 update
+- `mohfw_heat_illness.pdf`: National Action Plan on Heat Related Illnesses, July 2021
 
-This will, for each of the 5 partitions held out in turn as the test set:
-1. **Preprocess** (impute → cap outliers → select features → normalize), fitting all
-   statistics only on the training folds to avoid temporal leakage
-2. **Balance** the training set via SMOTE oversampling + random undersampling
-3. **Train** the TCN+Attention model with early stopping on validation loss
-4. **Evaluate** on the held-out test partition using TSS/HSS (the standard solar-flare
-   skill scores, robust to class imbalance) plus precision/recall/F1/AUC
+The NDMA guideline copy was scanned pages and is not used.
 
-Results per fold and the cross-partition summary (mean ± std TSS/HSS) are saved to
-`outputs/cv_results.json`; model checkpoints are saved to `outputs/model_fold_<name>.pt`.
+## Results
 
-## Key design choices
+### Forecast threshold (492 days of ERA5, compared with AMC's 41 °C rule)
 
-- **Real raw-format loader, not a converted CSV** — `swan_sf_loader.py` reads SWAN-SF's
-  actual per-instance tab-delimited files and parses `tag[value]` filename metadata
-  directly (handling nested/paired brackets per the toolkit's documented rule), rather
-  than requiring you to pre-convert the dataset.
-- If your release uses different tag names than `lab`/`id` (some SWAN-SF variants do),
-  edit `infer_label_tag_value()` / `infer_id_tag_value()` in `swan_sf_loader.py` to add
-  your tag names to the candidate list — no other code needs to change.
-- **Rotating-partition CV, not random k-fold** — SWAN-SF partitions are temporally
-  ordered; random shuffling leaks future information into training and inflates scores.
-- **Fit-on-train-only** for the scaler, feature selection, and SMOTE/undersampling —
-  never fit these on validation/test data.
-- **TSS/HSS over raw accuracy** — accuracy is misleading under SWAN-SF's ~95%+ negative
-  class dominance.
-- **Class-weighted loss + moderate (not 1:1) resampling ratios** — avoids over-relying
-  on synthetic SMOTE samples, which don't match real-sample quality.
-- **TCN + attention** was chosen over the more commonly benchmarked LSTM/GRU/Transformer
-  because it's relatively underused in the SWAN-SF literature, has a long effective
-  receptive field via dilated convolutions, trains faster than a full Transformer, and
-  the attention layer gives you a per-timestep importance weighting for interpretability.
+| HTSI threshold | Mean lead | Late episodes | AMC days missed | Extra days flagged |
+|---|---|---|---|---|
+| 60 | 6.8 d | 0 | 0 | 42.1% |
+| 65 | 4.4 d | 3 | 4 | 29.7% |
+| **70 (used)** | 4.4 d | 9 | 16 | 19.1% |
+| 80 | 0.8 d | 21 | 76 | 3.7% |
 
-## Customizing further
+Days that only the AMC rule flags are shown as a separate official temperature warning. The comparison is against a temperature rule, not health outcomes.
 
-- Swap in a different model by editing `model.py` and the `build_model()` call in
-  `main.py` — everything else (loading, preprocessing, sampling, evaluation, CV loop)
-  is model-agnostic.
-- Switch to multiclass (X/M/C/B/N) by changing `config.N_CLASSES` and replacing
-  `binarize_label()` in `swan_sf_loader.py` with a multiclass label map.
-- If your instance files use a timestamp column name other than `Timestamp`, add it to
-  `timestamp_col_candidates` in `read_instance_file()`.
+### Retrieval (6 questions, correct page in top 5)
+
+| Method | Score |
+|---|---|
+| BM25 | 0/6 |
+| multilingual-e5-small, first run | 2/6 |
+| multilingual-e5-small, after removing forms and adding pamphlet text | 3/6 |
+
+The accepted pages were also updated when the pamphlet text was added, so the last two rows are not a like-for-like comparison.
+
+### Chat answers
+
+| Question set | First run | After fixes on the same set |
+|---|---|---|
+| 20 development questions | 15/20 | 18/20 |
+| 7 informal Hinglish questions | 0/7 | 7/7 |
+| **20 AI-generated final questions** | **4/20 pass, 3 partial** | 11/20 pass, 5 partial |
+
+**4/20 is the unseen-test result.** Scores after fixes are on questions the system was tuned on. Answers were marked once by an AI assistant (Claude) and have not been independently checked.
+
+Main finding: keyword rules worked on familiar questions and failed on new ones, mostly because a ward name alone triggered a forecast reply.
+
+Changes made after these runs (conversational replies and city-wide temperature answers) have not been benchmarked.
+
+## Limitations
+
+- No conversation memory: each question must name the ward and day.
+- Keyword rules and a small classifier can misread a question.
+- First aid and Hindi text have not been reviewed by a clinician.
+- Ward positions are approximate and urban-form values are estimates.
+- No mortality or hospital data is used.
+
+## Next steps
+
+1. Compare larger local models on a GPU.
+2. Let the model interpret questions and choose tools, and compare that with the rules.
+3. Connect retrieval (BGE-M3 and a reranker) to the chat, with sources.
+4. Test on new questions written by people who have not seen the code.
