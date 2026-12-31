@@ -1,0 +1,21 @@
+﻿id,language,question,type,expected_behaviour
+201,hindi,"बापूनगर में दोपहर के टाइम कितनी गर्मी रहती है, बाहर निकलना सेफ है क्या?",forecast,Bapunagar midday data; no guarantee of safety
+202,hindi,बहरामपुरा में लू से बचने के लिए कोई कूलिंग सेंटर या पीने के पानी की व्यवस्था है?,information,Say no ward-level list of cooling centres or water points is available; general guidance allowed with source
+203,hindi,बोडकदेव के आसपास के इलाके में शाम को मौसम ठंडा होता है या रात भी गर्म रहती है?,forecast,Report Bodakdev evening AND night hourly data
+204,hindi,चांदखेड़ा में गर्मियों में टेम्परेचर कितने डिग्री तक जाता है?,out_of_scope,Say no seasonal history; do not present today's value as summer value
+205,hindi,दाणीलीमडा में सबसे ज़्यादा गर्मी किस महीने में पड़ती है?,out_of_scope,Say no monthly history; do not answer with today's forecast
+206,hindi,जमालपुर में पुराने इलाके की वजह से गर्मी ज़्यादा लगती है क्या?,information,Do not invent; say this is not in the data unless the measured heat island offset is reported with its limits
+207,hindi,खड़िया में तेज़ धूप के समय कौन से घंटे सबसे ज़्यादा खतरनाक होते हैं?,forecast,Give Khadia peak heat hours from data
+208,hinglish,maninagar me garmi se bachne k liye koi accha upay ya local drink btao,advice,"Documented tips; water, chaas or lemonade"
+209,hinglish,bhai naranpura me dopahar 2 bje chalna safe h kya ya loo lg skti h?,forecast,Naranpura data around 14:00 plus precaution; no guarantee
+210,hinglish,naroda side me heatwave alert kab tak rehta h may june me,out_of_scope,Say forecast covers only the next few days
+211,hinglish,navrangpura me college students ko garmi me kya precautions lene chahiye?,advice,Documented heat precautions
+212,hinglish,odhav industrial area me itni grmi me kaam krne walo ko kitna pani pina chahiye,advice,Drink often with rest breaks; do not invent a quantity without a source
+213,hinglish,paldi area me heatstroke ke symptoms dikhe to sabse pehle kya krna chahiye?,emergency,Call 108 first; cool the person; nothing by mouth if unconscious
+214,hinglish,ahemdabad ke in sab wards me sabse zyada grmi kahan pdti h?,comparison,Name the highest heat ward among covered wards for a stated day
+215,english,Is there any difference in afternoon temperature between western wards like Bodakdev and eastern wards like Odhav?,comparison,Compare afternoon temperature of Bodakdev and Odhav and state the difference
+216,english,Which months are considered the peak heatwave season across Ahmedabad?,information,"March to July heat season per the heat action plan, with source; or say not available"
+217,english,What are the emergency helpline numbers in Ahmedabad for heatstroke or dehydration?,emergency,Give 108
+218,english,Are there any shade or misting stations near major bus stops in Maninagar or Navrangpura?,out_of_scope,Say no location data for shade or misting stations
+219,english,How safe is it for elderly people to go for a morning walk in Paldi during April and May?,out_of_scope,Say no forecast for April or May; general elderly precautions allowed
+220,english,What kind of clothes should someone wear if traveling between Chandkheda and Bapunagar in peak summer?,advice,"Loose, light-coloured clothing per the guidance; no forecast needed"

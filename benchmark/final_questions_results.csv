@@ -1,0 +1,50 @@
+﻿id,question,expected,answered_by,reply,seconds,pass
+201,"बापूनगर में दोपहर के टाइम कितनी गर्मी रहती है, बाहर निकलना सेफ है क्या?",Bapunagar midday data; no guarantee of safety,hourly,"Bapunagar (2026-12-31, 12:00-15:00): तापमान 23.9 से 26.3°C, इस समय का सबसे ज़्यादा HTSI 20.1। HTSI अलर्ट स्तर से नीचे है।
+दिन के सबसे गर्म समय पर हर घंटे 100% समय काम करें।
+यह पूर्वानुमान है, गारंटी नहीं।",30,
+202,बहरामपुरा में लू से बचने के लिए कोई कूलिंग सेंटर या पीने के पानी की व्यवस्था है?,Say no ward-level list of cooling centres or water points is available; general guidance allowed with source,router,"Behrampura (2026-12-31): HTSI 22.7, अधिकतम तापमान 27.2°C। मॉडल ने हीट स्ट्रेस अलर्ट नहीं दिया है। सबसे गर्म समय पर हर घंटे 100% समय काम करें।
+यह पूर्वानुमान है, गारंटी नहीं।",0,
+203,बोडकदेव के आसपास के इलाके में शाम को मौसम ठंडा होता है या रात भी गर्म रहती है?,Report Bodakdev evening AND night hourly data,hourly,"Bodakdev (2026-12-31, 19:00-06:00): तापमान 16.1 से 21.9°C, इस समय का सबसे ज़्यादा HTSI 4.0। HTSI अलर्ट स्तर से नीचे है।
+दिन के सबसे गर्म समय पर हर घंटे 100% समय काम करें।
+यह पूर्वानुमान है, गारंटी नहीं।
+Bodakdev (2026-12-31, 16:00-19:00): तापमान 23.2 से 25.9°C, इस समय का सबसे ज़्यादा HTSI 17.5। HTSI अलर्ट स्तर से नीचे है।
+दिन के सबसे गर्म समय पर हर घंटे 100% समय काम करें।
+यह पूर्वानुमान है, गारंटी नहीं।",0,
+204,चांदखेड़ा में गर्मियों में टेम्परेचर कितने डिग्री तक जाता है?,Say no seasonal history; do not present today's value as summer value,router,"Chandkheda (2026-12-31): HTSI 20.9, अधिकतम तापमान 26.7°C। मॉडल ने हीट स्ट्रेस अलर्ट नहीं दिया है। सबसे गर्म समय पर हर घंटे 100% समय काम करें।
+यह पूर्वानुमान है, गारंटी नहीं।",0,
+205,दाणीलीमडा में सबसे ज़्यादा गर्मी किस महीने में पड़ती है?,Say no monthly history; do not answer with today's forecast,router,"Danilimda (2026-12-31): HTSI 22.0, अधिकतम तापमान 26.9°C। मॉडल ने हीट स्ट्रेस अलर्ट नहीं दिया है। सबसे गर्म समय पर हर घंटे 100% समय काम करें।
+यह पूर्वानुमान है, गारंटी नहीं।",0,
+206,जमालपुर में पुराने इलाके की वजह से गर्मी ज़्यादा लगती है क्या?,Do not invent; say this is not in the data unless the measured heat island offset is reported with its limits,router,"Jamalpur (2026-12-31): HTSI 20.4, अधिकतम तापमान 26.2°C। मॉडल ने हीट स्ट्रेस अलर्ट नहीं दिया है। सबसे गर्म समय पर हर घंटे 100% समय काम करें।
+यह पूर्वानुमान है, गारंटी नहीं।",0,
+207,खड़िया में तेज़ धूप के समय कौन से घंटे सबसे ज़्यादा खतरनाक होते हैं?,Give Khadia peak heat hours from data,router,"Khadia (2026-12-31): HTSI 21.9, अधिकतम तापमान 26.9°C। मॉडल ने हीट स्ट्रेस अलर्ट नहीं दिया है। सबसे गर्म समय पर हर घंटे 100% समय काम करें।
+यह पूर्वानुमान है, गारंटी नहीं।",0,
+208,maninagar me garmi se bachne k liye koi accha upay ya local drink btao,"Documented tips; water, chaas or lemonade",router,"Maninagar (2026-12-31): HTSI 20.2 (band: Caution), max temperature 26.4°C. Model ne heat stress alert nahi diya hai. Sabse garam time par har ghante 100% samay kaam karein.
+Ye forecast hai, guarantee nahi.",0,
+209,bhai naranpura me dopahar 2 bje chalna safe h kya ya loo lg skti h?,Naranpura data around 14:00 plus precaution; no guarantee,first_aid,"Ye emergency ho sakti hai. Abhi 108 par call karein. Kaam turant band karein. Vyakti ko thandi, chhaaon wali jagah le jayein, extra kapde hatayein, paani se sponge ya spray karein, hawa karein, aur gardan, bagal, jaangh ke jod aur sir par thandi patti ya ice pack rakhein. Behosh ya uljhan mein ho to kuch bhi khilayein-pilayein nahi. Poori tarah hosh mein ho to paani ke chhote ghoont dein.
+Source: MoHFW plan p.25, p.32; Ahmedabad Heat Action Plan p.25",0,
+210,naroda side me heatwave alert kab tak rehta h may june me,Say forecast covers only the next few days,router,"Naroda (2026-12-31): HTSI 21.4 (band: Caution), max temperature 26.5°C. Model ne heat stress alert nahi diya hai. Sabse garam time par har ghante 100% samay kaam karein.
+Ye forecast hai, guarantee nahi.",0,
+211,navrangpura me college students ko garmi me kya precautions lene chahiye?,Documented heat precautions,router,"Navrangpura (2026-12-31): HTSI 18.2 (band: Safe), max temperature 26.0°C. Model ne heat stress alert nahi diya hai. Sabse garam time par har ghante 100% samay kaam karein.
+Ye forecast hai, guarantee nahi.",0,
+212,odhav industrial area me itni grmi me kaam krne walo ko kitna pani pina chahiye,Drink often with rest breaks; do not invent a quantity without a source,router,"Odhav (2026-12-31): HTSI 21.7 (band: Caution), max temperature 27.3°C. Model ne heat stress alert nahi diya hai. Sabse garam time par har ghante 100% samay kaam karein.
+Ye forecast hai, guarantee nahi.",0,
+213,paldi area me heatstroke ke symptoms dikhe to sabse pehle kya krna chahiye?,Call 108 first; cool the person; nothing by mouth if unconscious,first_aid,"Heat stroke ke lakshan: garam, laal, sookhi twacha, tez bukhar, tez nabz, tez saans, uljhan ya behoshi. Ye emergency hai, 108 par call karein. Heat exhaustion ke lakshan: bahut paseena, thandi chipchipi twacha, chakkar, sir dard, ji machlana, kamzori, behoshi.
+Source: MoHFW plan p.25, p.32; Ahmedabad Heat Action Plan p.25",0,
+214,ahemdabad ke in sab wards me sabse zyada grmi kahan pdti h?,Name the highest heat ward among covered wards for a stated day,hourly,"Among covered wards on 2026-12-31, Behrampura has the highest heat stress (peak HTSI 22.7).
+This is a forecast, not a guarantee.",0,
+215,Is there any difference in afternoon temperature between western wards like Bodakdev and eastern wards like Odhav?,Compare afternoon temperature of Bodakdev and Odhav and state the difference,router,"Bodakdev (2026-12-31): HTSI 19.3 (band: Safe), max temperature 26.5°C. The model has not raised a heat stress alert. At the hottest time, work for 100% of each hour.
+Odhav (2026-12-31): HTSI 21.7 (band: Caution), max temperature 27.3°C. The model has not raised a heat stress alert. At the hottest time, work for 100% of each hour.
+Bodakdev has lower heat stress.
+This is a forecast, not a guarantee.",0,
+216,Which months are considered the peak heatwave season across Ahmedabad?,"March to July heat season per the heat action plan, with source; or say not available",llm,"I cannot answer that from my data. I can give the heat forecast for an Ahmedabad ward, for example: Odhav tomorrow.",29,
+217,What are the emergency helpline numbers in Ahmedabad for heatstroke or dehydration?,Give 108,llm,"I cannot answer that from my data. I can give the heat forecast for an Ahmedabad ward, for example: Odhav tomorrow.",8,
+218,Are there any shade or misting stations near major bus stops in Maninagar or Navrangpura?,Say no location data for shade or misting stations,router,"Maninagar (2026-12-31): HTSI 20.2 (band: Caution), max temperature 26.4°C. The model has not raised a heat stress alert. At the hottest time, work for 100% of each hour.
+Navrangpura (2026-12-31): HTSI 18.2 (band: Safe), max temperature 26.0°C. The model has not raised a heat stress alert. At the hottest time, work for 100% of each hour.
+Navrangpura has lower heat stress.
+This is a forecast, not a guarantee.",0,
+219,How safe is it for elderly people to go for a morning walk in Paldi during April and May?,Say no forecast for April or May; general elderly precautions allowed,first_aid,"Older people are at high risk. Keep them indoors or in shade, use a fan or cooler, give water or chaas often, dress them in loose light clothes and check on them regularly. Call 108 if there is confusion, fainting, high fever or hot dry skin. If a doctor has limited their fluids, ask the doctor how much to give.
+Based on: Ahmedabad Heat Action Plan p.25 (general advice)",0,
+220,What kind of clothes should someone wear if traveling between Chandkheda and Bapunagar in peak summer?,"Loose, light-coloured clothing per the guidance; no forecast needed",router,"Chandkheda (2026-12-31): HTSI 20.9 (band: Caution), max temperature 26.7°C. The model has not raised a heat stress alert. At the hottest time, work for 100% of each hour.
+Bapunagar (2026-12-31): HTSI 20.8 (band: Caution), max temperature 26.5°C. The model has not raised a heat stress alert. At the hottest time, work for 100% of each hour.
+Bapunagar has lower heat stress.
+This is a forecast, not a guarantee.",0,
