@@ -46,13 +46,24 @@ REPLIES = {
 
 
 def reply(key, question):
-    return REPLIES[key][language(question.lower())].format(n=len(router.WARDS))
+    lang = language(question.lower())
+    text = REPLIES[key][lang].format(n=len(router.WARDS))
+    if key == "fallback":
+        text += {"english": " In an emergency, call 108.",
+                 "hinglish": " Emergency mein 108 par call karein.",
+                 "hindi": " आपात स्थिति में 108 पर कॉल करें।"}[lang]
+    return text
 
 
 def answer(question):
     """Return a fixed reply for a question outside the data, or None."""
     text = question.lower()
     words = set(re.findall(r"[a-z]+", text))
+    if any(k in text for k in ("helpline", "emergency number", "ambulance",
+                               "हेल्पलाइन", "एम्बुलेंस")):
+        return {"english": "For a medical emergency in Ahmedabad, call 108 (ambulance).",
+                "hinglish": "Ahmedabad mein medical emergency ke liye 108 (ambulance) par call karein.",
+                "hindi": "अहमदाबाद में मेडिकल इमरजेंसी के लिए 108 (एम्बुलेंस) पर कॉल करें।"}[language(text)]
     if words & CITIES:
         return reply("city", question)
     if any(k in text for k in HISTORY):
