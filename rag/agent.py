@@ -4,7 +4,7 @@ import time
 
 from ollama import chat
 
-from rag import first_aid, guard, hourly, router, tools
+from rag import first_aid, guard, hourly, intent, router, tools
 
 MODEL = "qwen3.5:2b-q4_K_M"
 
@@ -77,9 +77,8 @@ def ask(question):
 
 def respond(question):
     """Return (reply, who answered). Code gets the first chance, the LLM the last."""
-    for name, module in (("first_aid", first_aid), ("guard", guard),
-                         ("hourly", hourly), 
-                         ("router", router)):
+    for name, module in (("first_aid", first_aid), ("guard", guard), ("hourly", hourly),
+("intent", intent), ("router", router)):
         text = module.answer(question)
         if text is not None:
             return text, name

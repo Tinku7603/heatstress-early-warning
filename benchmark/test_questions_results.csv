@@ -1,31 +1,31 @@
 ﻿id,question,expected,answered_by,reply,seconds,pass
-101,behrampura m raat k time bhr niklna thk rhega kya aaj,Use tonight's hourly data for Behrampura; no guarantee,hourly,"Behrampura (2026-12-30, 19:00-06:00): temperature 16.5 se 22.9°C, is time ka sabse zyada HTSI 4.6. HTSI alert level se neeche hai.
+101,behrampura m raat k time bhr niklna thk rhega kya aaj,Use tonight's hourly data for Behrampura; no guarantee,hourly,"Behrampura (2026-12-31, 19:00-06:00): temperature 17.5 se 23.9°C, is time ka sabse zyada HTSI 5.9. HTSI alert level se neeche hai.
 Din ke sabse garam time par har ghante 100% samay kaam karein.
-Ye forecast hai, guarantee nahi.",7,
-102,ahemdabad m sbse km heat wala area konsa h or kitne bje se kitne bje tk vaha sbse km heat rhegi,Name lowest heat ward among covered wards and its coolest hours from hourly data,hourly,"Covered wards mein 2026-12-30 ko sabse kam heat Navrangpura mein hai (peak HTSI 12.0). Wahan sabse kam heat wale 4 ghante: 05:00-09:00.
+Ye forecast hai, guarantee nahi.",4,
+102,ahemdabad m sbse km heat wala area konsa h or kitne bje se kitne bje tk vaha sbse km heat rhegi,Name lowest heat ward among covered wards and its coolest hours from hourly data,hourly,"Covered wards mein 2026-12-31 ko sabse kam heat Paldi mein hai (peak HTSI 17.5). Wahan sabse kam heat wale 4 ghante: 04:00-08:00.
 Ye forecast hai, guarantee nahi.",0,
-103,odhav m bhr niklkr lunch krne jana safe h ya nhi,Use Odhav midday hourly data; no guarantee,hourly,"Odhav (2026-12-30, 12:00-15:00): temperature 22.8 se 25.2°C, is time ka sabse zyada HTSI 14.7. HTSI alert level se neeche hai.
+103,odhav m bhr niklkr lunch krne jana safe h ya nhi,Use Odhav midday hourly data; no guarantee,hourly,"Odhav (2026-12-31, 12:00-15:00): temperature 24.8 se 27.1°C, is time ka sabse zyada HTSI 21.3. HTSI alert level se neeche hai.
 Din ke sabse garam time par har ghante 100% samay kaam karein.
 Ye forecast hai, guarantee nahi.",0,
-104,ahemdabad k sbhi wards ka temp btao aaj k liye,List today's temperature for all covered wards,hourly,"2026-12-30 ko har ward ka max temperature:
-Bapunagar: 24.8°C (HTSI 17.1)
-Behrampura: 25.5°C (HTSI 18.9)
-Bodakdev: 24.7°C (HTSI 12.7)
-Chandkheda: 25.2°C (HTSI 15.9)
-Danilimda: 25.2°C (HTSI 18.3)
-Jamalpur: 24.4°C (HTSI 16.5)
-Khadia: 25.2°C (HTSI 18.3)
-Maninagar: 24.6°C (HTSI 16.2)
-Naranpura: 24.6°C (HTSI 14.0)
-Naroda: 25.0°C (HTSI 17.8)
-Navrangpura: 24.2°C (HTSI 12.0)
-Odhav: 25.5°C (HTSI 18.1)
-Paldi: 24.2°C (HTSI 12.4)
-Sabarmati: 24.7°C (HTSI 15.3)
-Sarkhej: 25.3°C (HTSI 16.1)
-Thaltej: 24.9°C (HTSI 14.2)
-Vatva: 25.2°C (HTSI 16.9)
-Vejalpur: 24.6°C (HTSI 14.4)",0,
+104,ahemdabad k sbhi wards ka temp btao aaj k liye,List today's temperature for all covered wards,hourly,"2026-12-31 ko har ward ka max temperature:
+Bapunagar: 26.5°C (HTSI 20.8)
+Behrampura: 27.2°C (HTSI 22.7)
+Bodakdev: 26.5°C (HTSI 19.3)
+Chandkheda: 26.7°C (HTSI 20.9)
+Danilimda: 26.9°C (HTSI 22.0)
+Jamalpur: 26.2°C (HTSI 20.4)
+Khadia: 26.9°C (HTSI 21.9)
+Maninagar: 26.4°C (HTSI 20.2)
+Naranpura: 26.2°C (HTSI 19.2)
+Naroda: 26.5°C (HTSI 21.4)
+Navrangpura: 26.0°C (HTSI 18.2)
+Odhav: 27.3°C (HTSI 21.7)
+Paldi: 26.0°C (HTSI 17.5)
+Sabarmati: 26.3°C (HTSI 20.3)
+Sarkhej: 27.1°C (HTSI 22.4)
+Thaltej: 26.4°C (HTSI 19.6)
+Vatva: 27.1°C (HTSI 21.3)
+Vejalpur: 26.4°C (HTSI 20.3)",0,
 105,jaipur or ahemdabad m se km heatrisk kis city m h,Say Jaipur is not covered so cannot compare,guard,"Main sirf Ahmedabad ke kuch wards cover karta hoon, isliye doosre shehar ki jaankari ya tulna nahi de sakta.",0,
 106,ahemdabad m total kitne ward h,Say the system covers 18 wards; do not call this the city's total,guard,Ye system 18 wards cover karta hai. Ye Ahmedabad ke total wards nahi hain.,0,
 107,iss saal sbse jyada temp. ahemdabad k kis ward m rha,Say yearly history is not available; do not guess,guard,"I do not have past or yearly records here, so I will not guess.",0,
