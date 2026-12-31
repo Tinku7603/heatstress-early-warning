@@ -54,52 +54,85 @@ def find_day(words, text):
     return "today"
 
 
+# Opening sentence by risk level. Low risk is never promised as fully safe.
+VERDICTS = {
+    "hinglish": {
+        "low": "Haan, {day} {ward} mein bahar ja sakte ho, garmi ka khatra kam lag raha hai. Paani saath rakhna.",
+        "medium": "Ja sakte ho, par {day} {ward} mein savdhani rakhna. Beech-beech mein chhaaon mein aaram karo aur paani peete raho.",
+        "high": "Nahi, {day} {ward} mein garmi mein bahar niklna safe nahi lag raha. Zaroori na ho to andar hi raho.",
+    },
+    "english": {
+        "low": "Yes, you can go out in {ward} {day}; the heat risk looks low. Carry water.",
+        "medium": "You can, but be careful in {ward} {day}. Take breaks in the shade and keep drinking water.",
+        "high": "No, going out in the heat in {ward} {day} does not look safe. Stay indoors unless you have to go.",
+    },
+    "hindi": {
+        "low": "हाँ, {day} {ward} में बाहर जा सकते हैं, गर्मी का खतरा कम लग रहा है। पानी साथ रखें।",
+        "medium": "जा सकते हैं, पर {day} {ward} में सावधानी रखें। बीच-बीच में छाँव में आराम करें और पानी पीते रहें।",
+        "high": "नहीं, {day} {ward} में गर्मी में बाहर निकलना सुरक्षित नहीं लग रहा। ज़रूरी न हो तो अंदर ही रहें।",
+    },
+}
+
+DAY_NAMES = {"hinglish": ("aaj", "kal", "parson"),
+             "english": ("today", "tomorrow", "the day after tomorrow"),
+             "hindi": ("आज", "कल", "परसों")}
+
+WORK = {"hinglish": " Sabse garam time par har ghante sirf {w:.0f}% samay hi kaam karo.",
+        "english": " At the hottest time, work only {w:.0f}% of each hour.",
+        "hindi": " सबसे गर्म समय पर हर घंटे सिर्फ़ {w:.0f}% समय काम करें।"}
+
+
+def day_name(date, lang):
+    for offset, key in enumerate(("today", "tomorrow", "day_after")):
+        if tools._date_for(key) == date:
+            return DAY_NAMES[lang][offset]
+    return date
+
+
+def verdict(risk, ward, date, lang):
+    return VERDICTS[lang][risk].format(ward=ward, day=day_name(date, lang))
+
+
+def _daily(data, lang):
+    htsi, temp = data["peak_htsi"], data["max_temperature_c"]
+    work, amc = data["lowest_work_percent_per_hour"], data["amc_alert"]
+    warned = amc not in (None, "None")
+    if data["heat_stress_alert"] or warned or data["band"] in ("Danger", "Extreme"):
+        risk = "high"
+    elif data["band"] == "Warning" or (work is not None and work < 100):
+        risk = "medium"
+    else:
+        risk = "low"
+    reply = verdict(risk, data["ward"], data["date"], lang)
+    if work is not None and work < 100:
+        reply += (WORK[lang].format(w=work) if work >= 1 else
+                  {"hinglish": " Sabse garam time par bahar kaam bilkul mat karo.",
+                   "english": " Do not work outdoors at the hottest time.",
+                   "hindi": " सबसे गर्म समय पर बाहर काम बिल्कुल न करें।"}[lang])
+    reply += {"hinglish": f"\n(Max {temp}°C, HTSI {htsi}. Ye forecast hai, guarantee nahi.)",
+              "english": f"\n(Max {temp}°C, HTSI {htsi}. This is a forecast, not a guarantee.)",
+              "hindi": f"\n(अधिकतम {temp}°C, HTSI {htsi}। यह पूर्वानुमान है, गारंटी नहीं।)"}[lang]
+    if warned:
+        reply += f"\nAMC warning: {amc}"
+    if "NOT REAL" in data["source"]:
+        reply += "\nWARNING: synthetic data, NOT a real forecast."
+    return reply
+
+
 def describe_hindi(data):
     if "error" in data or data["peak_htsi"] is None:
         return "इसका डेटा उपलब्ध नहीं है, इसे सुरक्षित न समझें।"
-    lines = [f"{data['ward']} ({data['date']}): HTSI {data['peak_htsi']}, "
-             f"अधिकतम तापमान {data['max_temperature_c']}°C।",
-             "मॉडल का हीट स्ट्रेस अलर्ट है।" if data["heat_stress_alert"]
-             else "मॉडल ने हीट स्ट्रेस अलर्ट नहीं दिया है।"]
-    work = data["lowest_work_percent_per_hour"]
-    if work is not None:
-        lines.append(f"सबसे गर्म समय पर हर घंटे {work:.0f}% समय काम करें।")
-    if data["amc_alert"] not in (None, "None"):
-        lines.append(f"AMC तापमान चेतावनी: {data['amc_alert']}।")
-    return " ".join(lines)
+    return _daily(data, "hindi")
 
 
 def describe(data, hinglish):
     if "error" in data:
-        return ("Iska data available nahi hai, andaaza nahi lagaunga."
-                if hinglish else "No data is available for this, so I will not guess.")
+        return ("Iska data abhi mere paas nahi hai, andaaza nahi lagaunga."
+                if hinglish else "I do not have data for this, so I will not guess.")
     if data["peak_htsi"] is None:
         return (f"{data['ward']}: data nahi hai, ise safe mat samjhiye." if hinglish
                 else f"{data['ward']}: data is missing. Do not treat this as safe.")
-
-    htsi, work = data["peak_htsi"], data["lowest_work_percent_per_hour"]
-    amc = data["amc_alert"]
-    if hinglish:
-        lines = [f"{data['ward']} ({data['date']}): HTSI {htsi} (band: {data['band']}), "
-                 f"max temperature {data['max_temperature_c']}°C.",
-                 "Model ka heat stress alert hai." if data["heat_stress_alert"]
-                 else "Model ne heat stress alert nahi diya hai."]
-        if work is not None:
-            lines.append(f"Sabse garam time par har ghante {work:.0f}% samay kaam karein.")
-        if amc not in (None, "None"):
-            lines.append(f"AMC temperature warning: {amc}.")
-    else:
-        lines = [f"{data['ward']} ({data['date']}): HTSI {htsi} (band: {data['band']}), "
-                 f"max temperature {data['max_temperature_c']}°C.",
-                 "The model has raised a heat stress alert." if data["heat_stress_alert"]
-                 else "The model has not raised a heat stress alert."]
-        if work is not None:
-            lines.append(f"At the hottest time, work for {work:.0f}% of each hour.")
-        if amc not in (None, "None"):
-            lines.append(f"AMC temperature warning: {amc}.")
-    if "NOT REAL" in data["source"]:
-        lines.append("WARNING: synthetic data, NOT a real forecast.")
-    return " ".join(lines)
+    return _daily(data, "hinglish" if hinglish else "english")
 
 
 def answer(question):
@@ -114,7 +147,7 @@ def answer(question):
     results = [tools.get_ward_forecast(w, day) for w in wards]
     if re.search(r"[\u0900-\u097f]", text):
         return ("\n".join(describe_hindi(r) for r in results)
-                + "\nयह पूर्वानुमान है, गारंटी नहीं।")
+                )
     reply = "\n".join(describe(r, hinglish) for r in results)
 
     if len(results) == 2 and all(r.get("peak_htsi") is not None for r in results):
@@ -126,5 +159,4 @@ def answer(question):
             low = min(results, key=lambda r: r["peak_htsi"])["ward"]
             reply += (f"\n{low} mein heat stress kam hai." if hinglish
                       else f"\n{low} has lower heat stress.")
-    return reply + ("\nYe forecast hai, guarantee nahi." if hinglish
-                    else "\nThis is a forecast, not a guarantee.")
+    return reply

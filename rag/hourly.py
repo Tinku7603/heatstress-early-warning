@@ -39,16 +39,6 @@ def _missing(hinglish):
             else "I do not have complete data for that time, so I will not guess.")
 
 
-def _work(ward, day, lang):
-    """Daily lowest safe work share, as worked out by the project code."""
-    work = tools.get_ward_forecast(ward, day).get("lowest_work_percent_per_hour")
-    if work is None:
-        return ""
-    return {"hindi": f"\nदिन के सबसे गर्म समय पर हर घंटे {work:.0f}% समय काम करें।",
-            "hinglish": f"\nDin ke sabse garam time par har ghante {work:.0f}% samay kaam karein.",
-            "english": f"\nAt the hottest time of the day, work for {work:.0f}% of each hour."}[lang]
-
-
 def _period(ward, day, period, hinglish, hindi=False):
     start, hours = PERIODS[period]
     rows = _series(ward, day, start, hours)
@@ -56,22 +46,14 @@ def _period(ward, day, period, hinglish, hindi=False):
         return _missing(hinglish)
     htsi = max(r[1] for r in rows)
     low, high = min(r[2] for r in rows), max(r[2] for r in rows)
+    lang = "hindi" if hindi else "hinglish" if hinglish else "english"
+    risk = "high" if htsi >= 60 else "medium" if htsi >= 40 else "low"
     span = f"{start:02d}:00-{(start + hours) % 24:02d}:00"
-    date = tools._date_for(day)
-    if hindi:
-        return (f"{ward} ({date}, {span}): तापमान {low:.1f} से {high:.1f}°C, "
-                f"इस समय का सबसे ज़्यादा HTSI {htsi:.1f}। "
-                f"{'यह अलर्ट स्तर पर है।' if htsi >= tools.ALERT_THRESHOLD else 'HTSI अलर्ट स्तर से नीचे है।'}"
-                + _work(ward, day, "hindi") + "\nयह पूर्वानुमान है, गारंटी नहीं।")
-    if hinglish:
-        return (f"{ward} ({date}, {span}): temperature {low:.1f} se {high:.1f}°C, "
-                f"is time ka sabse zyada HTSI {htsi:.1f}. "
-                f"{'Heat stress alert level par hai.' if htsi >= tools.ALERT_THRESHOLD else 'HTSI alert level se neeche hai.'}"
-                + _work(ward, day, "hinglish") + "\nYe forecast hai, guarantee nahi.")
-    return (f"{ward} ({date}, {span}): temperature {low:.1f} to {high:.1f}°C, "
-            f"highest HTSI in this time {htsi:.1f}. "
-            f"{'This is at alert level.' if htsi >= tools.ALERT_THRESHOLD else 'HTSI is below alert level.'}"
-            + _work(ward, day, "english") + "\nThis is a forecast, not a guarantee.")
+    note = {"hindi": "यह पूर्वानुमान है, गारंटी नहीं।",
+            "hinglish": "Ye forecast hai, guarantee nahi.",
+            "english": "This is a forecast, not a guarantee."}[lang]
+    return (router.verdict(risk, ward, tools._date_for(day), lang)
+            + f"\n({span}: {low:.1f}-{high:.1f}°C, HTSI {htsi:.1f}. {note})")
 
 
 def _all_wards(day, hinglish):
@@ -121,6 +103,30 @@ def _highest(day, lang):
 HINDI_PERIODS = {"night": "रात", "lunch": "दोपहर", "morning": "सुबह", "evening": "शाम"}
 
 
+# Words that ask about the temperature now, and words that mean a season instead.
+TEMP_WORDS = ("temp", "tapman", "taapman", "तापमान", "kitni garmi", "kitna garam",
+              "how hot", "कितनी गर्मी")
+SEASON_WORDS = ("month", "mahin", "महीन", "summer", "garmiyon", "गर्मियों",
+                "may june", "last ", "history")
+
+
+def _city(day, lang):
+    """Temperature range over the covered wards, for questions with no ward."""
+    data = tools.highest_risk_wards(day, count=len(router.WARDS))
+    if "error" in data or not data["wards"]:
+        return _missing(lang != "english")
+    wards = [w for w in data["wards"] if w["max_temperature_c"] is not None]
+    low = min(w["max_temperature_c"] for w in wards)
+    hot = max(wards, key=lambda w: w["max_temperature_c"])
+    high, name = hot["max_temperature_c"], hot["ward"]
+    when = router.day_name(data["date"], lang)
+    return {
+        "hinglish": f"Ahmedabad ke jin wards ko main cover karta hoon, wahan {when} max temperature {low} se {high}°C ke beech rahega. Sabse zyada {name} mein.\n(Ye forecast hai, guarantee nahi. Kisi ward ka naam likhoge to uska haal bataunga.)",
+        "english": f"Across the Ahmedabad wards I cover, the maximum temperature {when} is {low} to {high}°C, highest in {name}.\n(This is a forecast, not a guarantee. Name a ward for details.)",
+        "hindi": f"अहमदाबाद के जिन वार्डों को मैं कवर करता हूँ, वहाँ {when} अधिकतम तापमान {low} से {high}°C रहेगा। सबसे ज़्यादा {name} में।\n(यह पूर्वानुमान है, गारंटी नहीं। वार्ड का नाम लिखें तो उसका हाल बताऊँगा।)",
+    }[lang]
+
+
 def answer(question):
     """Return a reply for time-of-day or all-ward questions, or None."""
     text = question.lower()
@@ -139,6 +145,12 @@ def answer(question):
             return _coolest(day, hinglish)
         if set(words) & {"sbhi", "sabhi", "sare", "saare", "all"} and "ward" in text:
             return _all_wards(day, hinglish)
+        if (any(k in text for k in TEMP_WORDS)
+                and not any(k in text for k in SEASON_WORDS)):
+            lang = language(text)
+            if lang == "english" and hinglish:
+                lang = "hinglish"
+            return _city(day, lang)
         return None
 
     if len(wards) != 1 or any(s in text for s in router.SYMPTOMS):
